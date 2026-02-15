@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>פענוח צופן SEL — צבי שלם</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+  background: #f5f5f8;
+  color: #1a1a2e;
+  direction: rtl;
+  line-height: 1.8;
+  font-size: 17px;
+}
+
+/* ── NAV ── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #1a1a2e;
+  color: #fff;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+nav .brand {
+  font-weight: 700;
+  font-size: 1.05em;
+  color: #ff8800;
+  flex-shrink: 0;
+  padding: 12px 0;
+}
+nav a {
+  color: #ccc;
+  text-decoration: none;
+  font-size: 0.88em;
+  padding: 12px 4px;
+  border-bottom: 2px solid transparent;
+  transition: 0.2s;
+  flex-shrink: 0;
+}
+nav a:hover, nav a.active { color: #ff8800; border-bottom-color: #ff8800; }
+
+/* ── HERO ── */
+.hero {
+  background: linear-gradient(135deg, #1a1a2e 0%, #2a5a8a 100%);
+  color: #fff;
+  padding: 60px 20px 50px;
+  text-align: center;
+}
+.hero h1 {
+  font-size: 2em;
+  font-weight: 700;
+  margin-bottom: 12px;
+  line-height: 1.4;
+}
+.hero .subtitle {
+  font-size: 1.1em;
+  color: #b0c4de;
+  margin-bottom: 6px;
+}
+.hero .author {
+  font-size: 0.95em;
+  color: #ff8800;
+  margin-top: 8px;
+}
+
+/* ── CONTENT ── */
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 30px 20px 80px;
+}
+
+/* TOC */
+.toc {
+  background: #fff;
+  border-radius: 8px;
+  padding: 24px 28px;
+  margin-bottom: 36px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.toc h2 {
+  font-size: 1.2em;
+  color: #2a5a8a;
+  margin-bottom: 14px;
+  border-bottom: 2px solid #667eea;
+  padding-bottom: 6px;
+}
+.toc ol {
+  padding-right: 22px;
+  font-size: 0.95em;
+}
+.toc li { margin-bottom: 5px; }
+.toc a { color: #2a5a8a; text-decoration: none; }
+.toc a:hover { color: #ff8800; text-decoration: underline; }
+.toc .appendix-list { list-style-type: disc; margin-top: 10px; padding-right: 22px; }
+
+/* SECTIONS */
+.section {
+  background: #fff;
+  border-radius: 8px;
+  padding: 32px 28px;
+  margin-bottom: 28px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.section h2 {
+  font-size: 1.5em;
+  color: #1a1a2e;
+  margin-bottom: 18px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid #667eea;
+}
+.section h3 {
+  font-size: 1.15em;
+  color: #2a5a8a;
+  margin: 22px 0 10px;
+}
+.section h4 {
+  font-size: 1.02em;
+  color: #444;
+  margin: 16px 0 8px;
+}
+.section p {
+  margin-bottom: 14px;
+  text-align: justify;
+}
+.section ul, .section ol {
+  padding-right: 24px;
+  margin-bottom: 14px;
+}
+.section li { margin-bottom: 6px; }
+
+/* BLOCKQUOTES */
+blockquote {
+  background: #f0f4fa;
+  border-right: 4px solid #667eea;
+  padding: 14px 20px;
+  margin: 14px 0;
+  border-radius: 0 6px 6px 0;
+  font-size: 0.96em;
+  color: #333;
+  line-height: 1.7;
+}
+blockquote.english {
+  direction: ltr;
+  text-align: left;
+  border-right: none;
+  border-left: 4px solid #667eea;
+  border-radius: 6px 0 0 6px;
+  font-style: italic;
+}
+blockquote .source {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.88em;
+  color: #666;
+  font-style: normal;
+}
+
+/* MEANING BOX */
+.meaning {
+  background: #fff8f0;
+  border-right: 3px solid #ff8800;
+  padding: 10px 16px;
+  margin: 8px 0 14px;
+  border-radius: 0 5px 5px 0;
+  font-size: 0.94em;
+  color: #6b4500;
+}
+
+/* PIPELINE DIAGRAM */
+.pipeline {
+  background: #1a1a2e;
+  color: #b0c4de;
+  padding: 18px 22px;
+  border-radius: 8px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.9em;
+  line-height: 1.6;
+  direction: rtl;
+  text-align: center;
+  margin: 14px 0;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+.pipeline .highlight { color: #ff8800; font-weight: 700; }
+
+/* TIMELINE TABLE */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 0.93em;
+}
+th {
+  background: #667eea;
+  color: #fff;
+  padding: 10px 14px;
+  text-align: right;
+  position: sticky;
+  top: 44px;
+  z-index: 5;
+}
+td {
+  padding: 8px 14px;
+  border-bottom: 1px solid #e8e8e8;
+  text-align: right;
+  vertical-align: top;
+}
+tr:hover td { background: #f8faff; }
+td:first-child { font-weight: 600; color: #2a5a8a; white-space: nowrap; min-width: 60px; }
+
+/* HIGHLIGHT BOX */
+.highlight-box {
+  background: linear-gradient(135deg, #fff3e0, #fff8f0);
+  border: 1px solid #ffcc80;
+  border-radius: 8px;
+  padding: 18px 22px;
+  margin: 18px 0;
+  font-weight: 600;
+  text-align: center;
+  font-size: 1.05em;
+  color: #bf360c;
+}
+
+/* FOOTER */
+footer {
+  text-align: center;
+  padding: 30px 20px;
+  color: #888;
+  font-size: 0.85em;
+  border-top: 1px solid #ddd;
+  margin-top: 40px;
+}
+footer a { color: #2a5a8a; }
+
+/* MOBILE */
+@media (max-width: 640px) {
+  .hero h1 { font-size: 1.5em; }
+  .section { padding: 20px 16px; }
+  body { font-size: 16px; }
+  nav { gap: 10px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="brand">פענוח צופן SEL</span>
+  <a href="#abstract">תקציר</a>
+  <a href="#ch1">מבוא</a>
+  <a href="#ch2">הגדרה</a>
+  <a href="#ch3">ראיות</a>
+  <a href="#ch4">פיתיון</a>
+  <a href="#ch5">שורשים</a>
+  <a href="#ch6">ביקורתיות</a>
+  <a href="#ch7">צינור</a>
+  <a href="#ch8">יוזמה</a>
+  <a href="#ch9">הסתרה</a>
+  <a href="#ch10">בפועל</a>
+  <a href="#ch11">7.10</a>
+  <a href="#ch12">מיסטיקן</a>
+  <a href="#ch13">תרופה</a>
+  <a href="#ch14">סיכום</a>
+  <a href="#appendix">נספחים</a>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>פענוח צופן SEL</h1>
+  <div class="subtitle">כיצד "למידה רגשית-חברתית" הפכה לכלי להסטת זהות חינוכית</div>
+  <div class="subtitle" style="font-size:0.95em; margin-top:4px;">מחקר מבוסס מקורות ראשוניים ומסמכים מוסדיים</div>
+  <div class="author">צבי שלם — פרויקט אלכסון</div>
+</div>
+
+<div class="container">
+
+<!-- TOC -->
+<div class="toc">
+  <h2>תוכן עניינים</h2>
+  <ol>
+    <li><a href="#ch1">מבוא: השאלה</a></li>
+    <li><a href="#ch2">מה זה SEL? — בעיית ההגדרה</a></li>
+    <li><a href="#ch3">בעיית הראיות האמפיריות</a></li>
+    <li><a href="#ch4">מנגנון ה"פיתיון והחלפה"</a></li>
+    <li><a href="#ch5">השורשים האידיאולוגיים</a></li>
+    <li><a href="#ch6">"ביקורתיות פתולוגית" — התוצאה המיועדת</a></li>
+    <li><a href="#ch7">הצינור המוסדי — מהגלובלי למקומי</a></li>
+    <li><a href="#ch8">המלצת יוזמה: "דרך חיים" חדשה</a></li>
+    <li><a href="#ch9">ההסתרה מהורים</a></li>
+    <li><a href="#ch10">כיצד SEL פועל בפועל</a></li>
+    <li><a href="#ch11">ממד ה-7 באוקטובר</a></li>
+    <li><a href="#ch12">המודל התיאורטי: "המיסטיקן הפוליטי"</a></li>
+    <li><a href="#ch13">מה לעשות: התרופה</a></li>
+    <li><a href="#ch14">סיכום</a></li>
+  </ol>
+  <ul class="appendix-list">
+    <li><a href="#app-a">נספח א': ציטוטים מרכזיים ממקורות ראשוניים</a></li>
+    <li><a href="#app-b">נספח ב': מסמך יוזמה — קטעים מרכזיים</a></li>
+    <li><a href="#app-c">נספח ג': ציר זמן של כיבוש מוסדי</a></li>
+    <li><a href="#app-d">נספח ד': מקורות מהרשת</a></li>
+  </ul>
+</div>
+
+<!-- ABSTRACT -->
+<div class="section" id="abstract">
+  <h2>תקציר</h2>
+  <p>מחקר זה מבקש לבחון את התופעה הידועה בשם "למידה רגשית-חברתית" (Social Emotional Learning — SEL) באופן שיטתי, תוך מעקב אחר מקורותיה האידיאולוגיים, מנגנוני החדירה שלה למערכות חינוך, והצינור המוסדי הספציפי שדרכו היא חודרת לישראל.</p>
+  <p>המחקר מבוסס על ניתוח מקורות ראשוניים: כתבי מארקס, מרקוזה, פריירה וג'ירו; מסמכי מדיניות של CASEL, אונסק"ו ויוזמה (האקדמיה הלאומית הישראלית למדעים); מסמכי כנסת; ועדויות מהשטח.</p>
+  <div class="highlight-box">הממצא המרכזי: SEL, כפי שהוא מקודם כיום, הוא כלי ריק מתוכן עצמאי — אמורפי דיו כדי לשאת כל אג'נדה, אך מובנה דיו כדי לפתוח דלת גורפת לעולם הרגשי של ילדים.</div>
+  <p>התשתית המוסדית להטמעתו בישראל כבר קיימת ופועלת. המחקר מתעד את הסתירה הפנימית שבמסמכי ההמלצה עצמם: הודאה מפורשת בהעדר בסיס מושגי ואמפירי — לצד המלצה לרפורמה מערכתית חסרת תקדים.</p>
+</div>
+
+<!-- CH1 -->
+<div class="section" id="ch1">
+  <h2>1. מבוא: השאלה</h2>
+
+  <h3>מה זה SEL? למה עכשיו?</h3>
+  <p>"למידה רגשית-חברתית" הפכה בשנים האחרונות למילת באזז מרכזית בשיח החינוכי בישראל ובעולם המערבי. משרד החינוך, שפ"י (השירות הפסיכולוגי-הייעוצי), מכון מופ"ת, אבני ראשה, מרכז SEL.IL באוניברסיטת רייכמן — כולם מקדמים את התחום כחזית חדשה בחינוך. ברמה הבינלאומית, CASEL (Collaborative for Academic, Social, and Emotional Learning) הפך למוביל העולמי, ואונסק"ו מציגה את SEL ככלי להשגת יעדי אג'נדה 2030.</p>
+  <p>על פני השטח, מי יכול להתנגד? מיומנויות רגשיות, מודעות עצמית, אמפתיה, ניהול קונפליקטים — אלו נשמעים כמטרות חינוכיות מובנות מאליהן.</p>
+
+  <h3>הסתירה הלכאורית</h3>
+  <p>אלא שבחינה מעמיקה של המסמכים עצמם — לא פרשנות חיצונית, אלא הטקסטים שכתבו המקדמים — חושפת תמונה שונה בתכלית. מדובר בתוכנית שמודה בפה מלא שאין לה הגדרה מוסכמת, שאין לה בסיס אמפירי מספק, שנועדה לעצב "דמות בוגר" על פי אידיאולוגיה ספציפית, ושנדרשת להציג להורים פנים שונות מאלו שהיא מציגה לבעלי תפקיד.</p>
+
+  <h3>הנקודה המרכזית</h3>
+  <p>רוב האנשים המקדמים SEL — מורים, יועצים, פסיכולוגים — הם אנשי מקצוע בעלי כוונות טובות. הם לא קראו את כתביו של הרברט מרקוזה. הם לא מכירים את פאולו פריירה. הם לא יודעים ש-CASEL כתב באתרו על <bdo dir="ltr">"disrupting and resisting inequities"</bdo>. הם מאמצים את המילים כי אלו "המילים הנכונות" — ובדיוק בכך נעוץ המנגנון.</p>
+</div>
+
+<!-- CH2 -->
+<div class="section" id="ch2">
+  <h2>2. מה זה SEL? — בעיית ההגדרה</h2>
+
+  <h3>ההגדרה של CASEL ומסגרת הכישורים</h3>
+  <p>CASEL מגדיר SEL כ"התהליך שדרכו כל אנשים צעירים ומבוגרים רוכשים ומיישמים את הידע, המיומנויות והעמדות לפיתוח זהויות בריאות, ניהול רגשות, השגת מטרות אישיות וקולקטיביות, הרגשה והפגנה של אמפתיה כלפי אחרים, בניית יחסים תומכים ושמירה עליהם, וקבלת החלטות אחראיות ואכפתיות." המסגרת כוללת חמישה תחומים: מודעות עצמית, ניהול עצמי, מודעות חברתית, מיומנויות יחסים, וקבלת החלטות אחראית.</p>
+  <p>נשמע הגיוני? כאן מתחיל הבלבול.</p>
+
+  <h3>העמימות המושגית: 136 מסגרות, 1,300+ מיומנויות</h3>
+  <p>מסמך יוזמה (האקדמיה הלאומית הישראלית למדעים) מודה בפירוש:</p>
+  <blockquote>"מסקירת ההתפתחויות ברחבי העולם עולה שאין תמימות דעים באשר להגדרתו של המושג למידה רגשית־חברתית והדרכים לקידומה."</blockquote>
+  <blockquote>"נמצא שלא פעם מסגרות שונות משתמשות במילים ובמושגים דומים אך מגדירות אותם אחרת, או משתמשות בביטויים שונים אך כוונתם דומה."</blockquote>
+  <blockquote>"הם זיהו 136 מסגרות מושגיות שונות מ-20 תחומים קרובים. נציין שבנספח המצורף לעבודתם של ברג ועמיתיה מופיעות יותר מ-1,300 מיומנויות שונות!"</blockquote>
+  <p>המשמעות הטכנית: כאשר 136 מסגרות שונות מ-20 תחומים משתמשות באותן מילים עם הגדרות שונות, ויש יותר מ-1,300 "מיומנויות" שונות — אין מדובר בתחום ידע. מדובר <strong>בענן מילים.</strong></p>
+
+  <h3>אזהרת אוניברסיטת אדינבורו: עמימות כנכס</h3>
+  <blockquote class="english">"perhaps it is this very messiness and incoherence that enables a productive malleability ... to meet a variety of agenda and interests"</blockquote>
+  <div class="meaning">כלומר: ייתכן שדווקא חוסר הקוהרנטיות הוא שמאפשר ל-SEL לשרת מגוון אג'נדות ואינטרסים. העמימות אינה באג — היא פיצ'ר.</div>
+
+  <h3>הודאת האקדמיה הישראלית</h3>
+  <blockquote>"עמימות המושגית בתחום זה מעוררת קשיים. כך למשל, ג'ונס ועמיתיה מנתחים את העמימות בתחום ה-skills cognitive-non ומציינים שבהיעדר בהירות מושגית והבחנות חדות בין המושגים ובין הגישות השונות בתחום, יש סכנה של שימוש לא מדויק במושגים השונים, שיביא למחקר לא מדויק ולקושי ניכר בתרגום הלקחים מהמחקר לפרקטיקה ולמדיניות. הם אומרים שלמילים יש משמעות (words matter), ואם אינן חד־משמעיות וכל אחד משתמש בהן באופן אחר, איננו יכולים לקשור בין תוצאות של מחקר מדעי לאסטרטגיות של התערבות, ובין ההתערבויות שנבחרו לאופן שבו נמדדו התוצאות."</blockquote>
+  <p>ולמרות כל זאת — יוזמה ממליצה על רפורמה מערכתית חובקת כל.</p>
+</div>
+
+<!-- CH3 -->
+<div class="section" id="ch3">
+  <h2>3. בעיית הראיות האמפיריות</h2>
+
+  <h3>מה שהמחקר באמת מראה (ולא מראה)</h3>
+  <p>מסמך יוזמה מודה:</p>
+  <blockquote>"אין מידע אמפירי ישיר הקושר בין התנהגויות ספציפיות אלו, שהן חלק מהתערבויות שהוכחה יעילותן, לבין התוצאות."</blockquote>
+  <p>בקצרה: <strong>אין ראיות.</strong> לא רק שאין ראיות — אין אפילו תשתית מושגית שתיתן משמעות ברורה לראיות.</p>
+
+  <h3>דו"ח מופ"ת על כשלים מתודולוגיים</h3>
+  <p>מכון מופ"ת — גוף מרכזי בהכשרת מורים בישראל — פרסם דו"ח על SEL שמגלה:</p>
+  <ul>
+    <li>75% מהמחקרים שנסקרו טוענים להצלחה על בסיס <strong>דיווח עצמי של תלמידים</strong></li>
+    <li>66% מהמחקרים <strong>נעשו על ידי יוזמי התוכנית עצמם</strong></li>
+    <li>מסקנת מופ"ת: "יש פער רב בין המחקר העוסק בתוכניות SEL ובין הפרקטיקה בשטח"</li>
+  </ul>
+
+  <h3>סקירת RAND: אפס מחקרים ברמה העליונה</h3>
+  <p>מקס אידן (Max Eden) מ-AEI (American Enterprise Institute) העיד בפני הקונגרס האמריקאי באפריל 2022:</p>
+  <div class="highlight-box">סקירת RAND משנת 2017 מצאה אפס מחקרים בדרגה הראייתית העליונה (Tier 1) המוכיחים שתוכניות SEL משפרות הישגים אקדמיים, ורק מחקר אחד בדרגה השנייה.</div>
+
+  <h3>המקבילה לרפואת מגדר</h3>
+  <p>הדפוס זהה למה שנחשף בתחום הטרנסג'נדריות: ראיות אמפיריות חלשות — אך המלצות מדיניות חריפות. "פרוטוקול הולנד" — הבסיס המחקרי העיקרי — התבסס על מדגם של 54 ילדים בלבד. מדינות כמו שוודיה, פינלנד, צרפת, בריטניה, אוסטרליה וניו זילנד חזרו בהן מהמדיניות לאחר סקירה עצמאית.</p>
+  <p>באותו אופן, SEL מציג ראיות חלשות, ממליץ על רפורמה גורפת, ומשתמש בשפת קונצנזוס ("יש כיום הסכמה גורפת") כשהסייגים קיימים בגוף המסמך עצמו אך נעלמים כשהדברים מוצגים להורים ולציבור.</p>
+</div>
+
+<!-- CH4 -->
+<div class="section" id="ch4">
+  <h2>4. מנגנון ה"פיתיון והחלפה" (Bait and Switch)</h2>
+
+  <h3>4.1 שלב ראשון — חדירה: מיתוג מחדש של פרקטיקות חיוביות כ-SEL</h3>
+  <p>SEL הוא פרויקט שיווקי של "Bait and Switch". בשלב הראשון, SEL ממתג מחדש דברים שהציבור כבר תומך בהם:</p>
+  <ul>
+    <li>"ביקור חולים" — הקלה על רגש של ילד חולה? זה SEL.</li>
+    <li>"הפחתת חרדה ממתמטיקה" — שיטות ללימוד נעים? זה SEL.</li>
+    <li>"שיח על רגשות בכיתה" — מורה רגישה? זה SEL.</li>
+  </ul>
+  <p>הבעיה: מורים ומוסדות שאינם פרוגרסיביים מאמצים את המילים כי זו "אופנה מקצועית". בגלל האופנה, גופים שאינם פרוגרסיביים רואים שהם צריכים להשתמש באותן מילים — <strong>ואז השינוי נראה כמו נורמה</strong> ולא בולט כדבר החריג שהוא.</p>
+
+  <h3>4.2 שלב שני — הטמפרטורה עולה: החדרת תוכן אידיאולוגי</h3>
+  <p>ברגע ששפת ה-SEL הוטמעה, התוכן משתנה. CASEL ביצע בדיוק את המהלך הזה ב-2020 עם מסגרת "Transformative SEL":</p>
+
+  <h4>לפני 2020:</h4>
+  <ul>
+    <li>"מודעות עצמית" = הכר את הרגשות שלך</li>
+    <li>"ניהול עצמי" = שלוט בדחפים שלך</li>
+  </ul>
+
+  <h4>אחרי 2020 — "Transformative SEL":</h4>
+  <ul>
+    <li>"מודעות עצמית" = "בחינת הטיות סמויות שלנו" (examining implicit biases)</li>
+    <li>"ניהול עצמי" = "תרגול אנטי-גזענות" (practicing anti-racism)</li>
+    <li>"זהות" מוגדרת דרך "אינטרסקציונליות"</li>
+    <li>"סוכנות" (agency) מוגדרת דרך "התנגדות" (resistance) ו"אזרחות מכוונת-צדק"</li>
+  </ul>
+  <p>צו של מנכ"לית CASEL לשעבר, קארן נימי: <strong>"עבודת SEL חייבת לתרום באופן אקטיבי לאנטי-גזענות"</strong>.</p>
+  <p>באתר CASEL נכתב עד לא מזמן כי אחד ממאפייני הליבה של SEL הוא <strong><bdo dir="ltr">"disrupting and resisting inequities"</bdo></strong> — ניסוח מרקסיסטי הקורא לשימוש חתרני בשיטה. מאז, הניסוח הזה נמחק לטובת מינוחים מעורפלים יותר — אך הכיוון נשאר.</p>
+
+  <h3>4.3 אונסק"ו: SEL for SDG — רווחת התלמיד מוקרבת למען אג'נדה</h3>
+  <blockquote class="english">"The Sustainable Development Goals (SDGs) are not necessarily a set of consistent objectives but rather a series of potentially conflicting goals. From the perspective of the development agent, these conflicting objectives entail inconsistencies in actions... eradicating poverty — a societal objective — might entail (at least in the short term) working the self to the point of compromising personal well-being, another SDG."</blockquote>
+  <p>ניתוח הפסקה:</p>
+  <ul>
+    <li><strong>התלמיד אינו מכונה תלמיד.</strong> הוא מכונה "development agent" — סוכן פיתוח. כלי.</li>
+    <li><strong>ה-well-being של התלמיד עשוי להיות מוקרב</strong> למען אג'נדה.</li>
+    <li><strong>מטרות ה-SDG סותרות זו את זו</strong> — מה שיוצר דיסוננס קוגניטיבי מכוון.</li>
+    <li><strong>ה-SEL אמור "לפתור" את הדיסוננס</strong> — לא דרך חשיבה ביקורתית, אלא דרך אוריינטציה רגשית.</li>
+  </ul>
+
+  <h3>4.4 דימוי הצפרדע המתבשלת</h3>
+  <p>ההתחלה היא במים פושרים בטמפרטורה דומה לזו של האגם. אבל הצפרדע כבר לא באגם. היא ב-ecosystem אחר. הדרכות, כנסים, חומרי לימוד מכוונים את הלהבות. CASEL שמו לב שהלהבות גבוהות מדי עם המילים "Disrupt" ו-"Resist" — ולכן הנמיכו אותן. אבל הכיריים עדיין דולקים.</p>
+</div>
+
+<!-- CH5 -->
+<div class="section" id="ch5">
+  <h2>5. השורשים האידיאולוגיים</h2>
+
+  <h3>5.1 מארקס למרקוזה: מוטציה מכלכלה לתרבות</h3>
+  <p>המרקסיזם הקלאסי ניבא שהקפיטליזם ידכא את הפועלים עד שיתקוממו. הקפיטליזם הליברלי עשה את ההפך — העלה את רמת החיים עד שהפועלים הפכו <strong>לכוח מייצב</strong>. בית הספר של פרנקפורט (הורקהיימר, אדורנו, מרקוזה) ביצע את המוטציה המכרעת: הסיטו את ציר הדיכוי <strong>מכלכלה לתרבות</strong>.</p>
+  <p>שאלתו המרכזית של מרקוזה: <strong>"איך לעורר דחף מהפכני בחברה עשירה ומתפקדת?"</strong></p>
+  <p>תשובתו: לא לרפורם את החברה — אלא <strong>להרוס את היסודות האפיסטמולוגיים שלה</strong> (איך היא יודעת מה שהיא יודעת) ואת <strong>אוצר המילים המוסרי שלה</strong> (איך היא מדברת על טוב ורע).</p>
+  <p>מסמך אונסק"ו על חינוך גבוה וקיימות מצטט במפורש את מרקוזה:</p>
+  <blockquote class="english">"In many ways, we now need to re-read this [One Dimensional Man by Marcuse], because the change that was called for, has failed to materialize."</blockquote>
+  <div class="meaning">כלומר: אונסק"ו מציבה את עצמה במפורש כממשיכת דרכו של מרקוזה.</div>
+
+  <h3>5.2 מרקוזה: השחורים ככלי, לא כמטרה</h3>
+  <blockquote class="english">"The fact is that, at present in the United States, the black population appears as the 'most natural' force of rebellion."</blockquote>
+  <p>ולכן <strong>חשש</strong> מכך שהם מתעשרים:</p>
+  <blockquote class="english">"The long-range power of the black rebellion is further threatened by the deep division within this class (the rise of a Negro bourgeoisie)."</blockquote>
+  <div class="meaning">הדאגה של מרקוזה לשחורים הייתה אסטרטגית, לא הומניטרית. הוא חשש שעשייתם ערערה את השימושיות שלהם כדלק מהפכני.</div>
+
+  <h3>5.3 פאולו פריירה ו"ייעור מודעות" (Conscientization)</h3>
+  <p>פאולו פריירה הוא המרקסיסט הברזילאי שתרם יותר מכל אחד אחר להעברת ההזיה המרקסיסטית לטרמינולוגיה חינוכית. ספרו <em>"הפוליטיקה של החינוך"</em> אינו נשען על מחקרים בחינוך — אלא על הגל, מרקס, לנין, מאו וקסטרו.</p>
+  <p>שיטתו — "ייעור מודעות" (Conscientization) — מבוססת על <strong>בחירת מילים לפי עוררות רגשית, לא לפי פשטות פדגוגית.</strong></p>
+  <div class="highlight-box">התוצאה בניגריה: "התלמידים אכן הופעלו רגשית באופן יוצא דופן; החיסרון היה שהם איבדו כל רצון ללמוד קרוא וכתוב והתמלאו זעם שיצא גם על המורים עצמם."</div>
+
+  <h3>5.4 הנרי ג'ירו: "פדגוגיה ביקורתית" כ-Rebranding</h3>
+  <blockquote class="english">"I think it really started in conversations with Paulo. Because we rejected the principle of radical pedagogy. His point was that however important the term was, it had an exclusive weight that most teachers couldn't make the leap to identify with. So they thought 'critical' was much more interesting."
+    <span class="source">— Henry Giroux</span>
+  </blockquote>
+  <div class="meaning">"פדגוגיה ביקורתית" היא שינוי שם שיווקי של "פדגוגיה רדיקלית". התוכן לא השתנה — רק המותג.</div>
+  <p>ג'ירו התגאה שהביא למינוי <strong>מאה פרופסורים</strong> התואמים לתפיסתו לתוך מכללות הוראה.</p>
+  <p>פרופ' נמרוד אלוני, יו"ר קתדרת אונסק"ו בסמינר הקיבוצים, העיד על ג'ירו:</p>
+  <blockquote>"הנרי ג'ירו הוא אכן פרוגרסיבי ופוסט-מודרני מניפולטיבי שאין לו גרם כבוד לביסוס רציונלי של אמת וצדק... עמדתי ושאלתי מדוע אדם רציונלי צריך להעדיף את עמדותיו על פני אחרות, כיוון שלא נתן להן כל תמיכה באמצעות היגיון לוגי או ראיות עובדתיות. והוא ענה לי בשחצנות יהירה שאין לו מחויבות לרציונליות."</blockquote>
+
+  <h3>5.5 המפנה הביקורתי בחינוך</h3>
+  <p>אייזק גוטסמן, בספרו <em>"The Critical Turn in Education"</em> (2016), מתעד — מתוך הזדהות — שלושה שלבים של חדירה מרקסיסטית למערכת החינוך:</p>
+  <ol>
+    <li><strong>כלכלה</strong> — מרקסיזם קלאסי</li>
+    <li><strong>מגדר</strong> — פמיניזם פוסט-סטרוקטורליסטי</li>
+    <li><strong>גזע</strong> — תיאוריית הגזע הביקורתית (CRT)</li>
+  </ol>
+  <div class="meaning">"מרקסיסטים כאן לא מצהירים על 'תכניות' לכיבוש מוסדות החינוך של המערב — הם מתעדים(!) את הכיבוש."</div>
+
+  <h3>5.6 הקשר ל-CRT, Queer Theory, פוסט-קולוניאליזם</h3>
+  <blockquote class="english">"Unlike traditional civil rights discourse, which stresses incrementalism and step-by-step progress, critical race theory questions the very foundations of the liberal order, including equality theory, legal reasoning, Enlightenment rationalism, and neutral principles of constitutional law."
+    <span class="source">— Richard Delgado &amp; Jean Stefancic, <em>Critical Race Theory: An Introduction</em></span>
+  </blockquote>
+  <div class="meaning">זו לא פרשנות של מבקרים. זהו תיאור עצמי של מייסדי התיאוריה. הם מתנגדים לשוויון, ללוגיקה, לרציונליות, ולמשפט חוקתי.</div>
+</div>
+
+<!-- CH6 -->
+<div class="section" id="ch6">
+  <h2>6. "ביקורתיות פתולוגית" — התוצאה המיועדת</h2>
+
+  <h3>הגדרה ומאפיינים</h3>
+  <p>המושג "ביקורתיות פתולוגית" (Pathological Criticality) נועד לזהות את מהות התופעה. מאפייניה:</p>
+  <ul>
+    <li><strong>חד-ממדית:</strong> לא נדרש להבין איך החברה עובדת, אלא רק להדגיש פגמים.</li>
+    <li><strong>בלתי תלויית גיל:</strong> כל אדם בכל גיל יכול להפעיל אותה.</li>
+    <li><strong>מחמיאה לעצמי:</strong> מכחידה ענווה, הכרת תודה, הדרגתיות, העמקה וזהירות.</li>
+    <li><strong>ממכרת:</strong> "אני ביקורתי, משמע אני מוסרי" — <strong>זהו אולי קיצור הדרך המהיר ביותר שנוסח אי פעם לתחושת עליונות מוסרית.</strong></li>
+  </ul>
+
+  <h3>"דמות הבוגר" הרוויה בביקורתיות פתולוגית</h3>
+  <p>"דמות הבוגר" האידיאלית במערכת זו היא "סוכן שינוי" נוסח גרטה טונברג. תלמיד שעוצב ל"דמות בוגר" זו הוא תלמיד עם עמדות רגשיות טעונות בנוגע לנושאים שבהם <strong>מעולם לא למד להעמיק</strong> או אפילו פיתח הבנה כי עומק זה בכלל קיים.</p>
+  <p>המשמעות של מרקסיפיקציה של מערכת חינוך היא מערכת המוקדשת ל"גרטיזציה" של הילדים.</p>
+
+  <h3>מה לא מלמדים</h3>
+  <p>הכוח הקל ביותר להפעלה הוא <strong>לקבוע מה לא מלמדים:</strong></p>
+  <ul>
+    <li>לא מלמדים אלמנטים בסיסיים ביותר של <strong>כלכלת שוק חופשי</strong></li>
+    <li>לא מלמדים על הטרגדיה האנושית הקולוסאלית שנבעה מכל ניסיון לממש תפיסת עולם מרקסיסטית</li>
+    <li>תלמידים אינם יודעים דבר על <strong>"הקפיצה הגדולה קדימה"</strong> של מאו — תכנית שהוליכה למוות של עשרות מיליוני בני אדם</li>
+  </ul>
+</div>
+
+<!-- CH7 -->
+<div class="section" id="ch7">
+  <h2>7. הצינור המוסדי — מהגלובלי למקומי</h2>
+
+  <h3>7.1 UNESCO → הכשרת מורים → כיתה</h3>
+  <div class="pipeline">אקדמיה (ייצור ידע)
+  ↓
+הכשרת מורים (העברת ידע)
+  ↓
+בתי ספר (עיצוב זהות)
+  ↓
+תקשורת ותרבות (חיזוק הנרטיב)
+  ↓
+ממשלה ומדיניות (אכיפה)
+  ↓
+<span class="highlight">גופים בינלאומיים (UNESCO, WHO, SDGs)</span>
+  ↓ חזרה לאקדמיה</div>
+
+  <h3>7.2 הצינור הישראלי הספציפי</h3>
+  <div class="pipeline"><span class="highlight">UNESCO</span>
+  ↓
+קתדרת UNESCO בסמינר הקיבוצים (פרופ' נמרוד אלוני)
+  ↓
+המרכז לפדגוגיה ביקורתית (אותו מוסד)
+  ↓
+הכשרת מורים (טרום-שירות ותוך-שירות)
+  ↓
+מכון מופ"ת (פיתוח מקצועי למורים)
+  ↓
+כיתות — שפ"י ← <span class="highlight">משרד החינוך</span>
+  ↑
+יוזמה / האקדמיה הלאומית למדעים</div>
+  <p>חשוב לציין: בעמוד הבית של "המרכז לפדגוגיה ביקורתית" בסמינר הקיבוצים, המילים "מרקס" או "מרקסיזם" <strong>אינן מוזכרות כלל</strong>. אבל במסמך פנימי של האקדמיה הלאומית למדעים:</p>
+  <blockquote>"המונח 'פדגוגיה ביקורתית' נטבע על ידי פאולו פריירה שהיה פילוסוף חינוכי נאו־מרקסיסט. אף על פי כן, היום המונח כולל את החשיבה החינוכית ואת הפרקטיקה של תאוריית הביקורת החברתית כולה, כולל זו המרקסיסטית, הנאו־מרקסיסטית והפוסט־מודרנית, את התאוריה הפוסט־קולוניאלית, תאוריית הגזע הביקורתית ואחרות."</blockquote>
+
+  <h3>7.3–7.6 גופי הטמעה בישראל</h3>
+  <ul>
+    <li><strong>SEL.IL (רייכמן):</strong> ד"ר דפנה קופלמן רובין, תוכנית "א.י.ל" לגני ילדים</li>
+    <li><strong>שפ"י:</strong> הזרוע של משרד החינוך שמטמיעה SEL בפועל, עלון "שלושה בשלישי"</li>
+    <li><strong>אבני ראשה:</strong> "עשרה אינדיקטורים ליישום מערכתי של SEL בבתי ספר"</li>
+    <li><strong>יעדי מיפוי (פרויקט ריבונות):</strong> סמינר הקיבוצים, בית ברל, האקדמיה הלאומית, יד הנדיב, חותם, קדמה, מעוז</li>
+  </ul>
+</div>
+
+<!-- CH8 -->
+<div class="section" id="ch8">
+  <h2>8. המלצת יוזמה: "דרך חיים" חדשה</h2>
+
+  <h3>המלצה לחדירה אנכית ואופקית</h3>
+  <blockquote>"הקנייה וטיפוח של למידה רגשית־חברתית איננה עוד רפורמה אלא <strong>מהלך עמוק, נרחב ויסודי של שינוי תרבותי וארגוני ואימוץ של דרך חיים.</strong>"</blockquote>
+
+  <h3>"חייבת לחצות את כל ההיררכיה של המערכת"</h3>
+  <blockquote>"נושא הטיפוח וההקניה של הלמידה הרגשית־חברתית אינו אפוא נחלתו של גוף אחד בתוך משרד החינוך, אלא <strong>דרך חיים מערכתית</strong> שצריכה לשלב את כל הגורמים באופן אופקי (שפ"י, המזכירות הפדגוגית, אגף אסטרטגיה, אגפי הגיל, אגף חברה ונוער, המדען הראשי וכדומה) ובאופן אנכי (יחידות המטה, מפמ"רים, מנהלי מחוזות, מפקחים, מנהלי מחלקות חינוך, מנהלי בתי ספר, צוותי חינוך וגורמים מקצועיים נוספים). <strong>דרך חיים זו צריכה לחצות את כל ההיררכיה של המערכת</strong> — החל מהגדרות ערכיות של מטרות החינוך ודמות הבוגר, דרך המדיניות של השר ומנכ"ל משרד החינוך, הכשרת מנהלים ומורים, עבור דרך התנהלות המטה, המחוזות, המפקחים, המנהלים וחדרי המורים <strong>ועד לכל אחד מהמורים ואנשי הצוות במפגש שלהם עם כל תלמיד והורה.</strong>"</blockquote>
+
+  <h3>הבחירה בין "דמוקרטיה ניאו-ליברלית" ל"דמוקרטיה ביקורתית"</h3>
+  <blockquote>"בין היתר עליה לשאול אם דמות הבוגר הרצויה היא ברוח <strong>הדמוקרטיה הנאו־ליברלית</strong>, שבה מצופה מכל אדם לקבל את המסגרת הקיימת ולחפש את הדרכים הטובות ביותר להשתלב בה ולהפיק ממנה את המרב, או <strong>הדמוקרטיה הביקורתית</strong>, הבוחנת בהתמדה את פני החברה ומחפשת דרכים לשפרה."</blockquote>
+  <div class="meaning">המושג "דמוקרטיה ביקורתית" פותח על ידי ג'ירו. הוא מוצב כאנטיתזה ל"ליברליזם" עצמו.</div>
+
+  <h3>"משירות לשליטה"</h3>
+  <p>עיצוב מחדש של "דמות הבוגר" על מנת לממש חזון ערכי-פוליטי חדש אינה פחות מדחיפה למימוש <strong>מהפכה תרבותית באמצעות עבודה מתואמת של כל מערכת בירוקרטית שניתן לנצל לצורך זה.</strong> הסכנה: טרנספורמציה של כוח — "משירות לשליטה" — שירות הציבור הופך לעיצוב הציבור.</p>
+</div>
+
+<!-- CH9 -->
+<div class="section" id="ch9">
+  <h2>9. ההסתרה מהורים</h2>
+
+  <h3>מסמך יוזמה: "הבנה מצד ההורים תוביל להפחתת התנגדות"</h3>
+  <blockquote>"על בית הספר לתקשר להורים באופן ברור ופשוט את הידע הקיים בנושא חשיבות הלמידה הרגשית־חברתית להסתגלותם ולהצלחתם של ילדיהם, בהווה ובעתיד. <strong>הבנה מצד ההורים תוביל להפחתת התנגדויות</strong> ולקידום של שותפות."</blockquote>
+
+  <h3>ההונאה הכפולה</h3>
+  <p><strong>הונאה ראשונה:</strong> החדרת אג'נדה אידיאולוגית במסווה של קידום הילד. עבור ההורים — "ילד במרכז, SEL יתרום למיומנויותיו." עבור בעלי תפקיד — "אג'נדה במרכז, שימוש ב-SEL לעיצוב תודעת התלמיד."</p>
+  <p><strong>הונאה שנייה:</strong> המסמך אומר להסביר להורים ש-SEL מוכח אמפירית כמועיל להישגים לימודיים — כשהמסמך עצמו מציין שיישום השיטה <strong>עלול לפגוע בהישגים</strong>, מכיוון שיבוא על חשבון זמן הלימודים.</p>
+  <div class="highlight-box">מדובר, באופן חד וחלק, בפרופגנדה והונאה.</div>
+
+  <h3>"בעיית הרביה" — הורים כמכשול</h3>
+  <p>עבור ליברלים, העברת ערכי החברה לדור הבא היא תהליך טבעי ורצוי. עבור מרקסיסטים, זו <strong>"בעיית הרביה"</strong> — החברה שמשמרת את עצמה היא הבעיה שצריך לפתור. ההורים הם מכשול לטרנספורמציה.</p>
+
+  <h3>הרמה הגלויה והרמה הסמויה</h3>
+  <p>גליה זלמנסון, מצוות "המרכז לפדגוגיה ביקורתית" בסמינר הקיבוצים:</p>
+  <blockquote>"יש עבודה ברמה הגלויה ועבודה ברמה הסמויה. זו עבודה חתרנית לפעמים."</blockquote>
+  <p>ניר מיכאלי, ראש המזכירות הפדגוגית לשעבר (הדרג הפדגוגי הבכיר ביותר בישראל):</p>
+  <blockquote>מורה יכול לבצע <strong>"מהפכה קומוניסטית בכיתה"</strong> בלי שהורים או תלמידים ישימו לב.</blockquote>
+</div>
+
+<!-- CH10 -->
+<div class="section" id="ch10">
+  <h2>10. כיצד SEL פועל בפועל</h2>
+
+  <h3>השיטה הפרייריאנית בכיתה</h3>
+  <p>תהליך האינדוקטרינציה מתרחש בשלבים:</p>
+  <p><strong>שלב 1 — ערעור זהות:</strong> יצירת דיסוננס קוגניטיבי לגבי מי שהתלמיד חושב שהוא. הקיים מוצג כ"דכאני" או "לא שוויוני."</p>
+  <p><strong>שלב 2 — ניהול משבר:</strong> הנחיית התלמיד דרך המצוקה הנובעת. מורים מכוונים: "תחושות מצוקה הן עדות להצלחת התהליך."</p>
+  <p><strong>שלב 3 — יציאה ל"סוכנות":</strong> התלמיד "יוצא" מהמשבר כ"סוכן שינוי" המזוהה עם האידיאולוגיה.</p>
+
+  <h3>דוגמה מעשית: שאלת חשבון בכיתה ב'</h3>
+  <p>מורה דיווח על הכשרה שעבר: שאלת חשבון לכיתה ב' — "משפחה נסעה ללונה פארק, כמה שילמו?" — הופכת לנקודת מוצא לדיון: <strong>"למה יש משפחות שלא יכולות להרשות לעצמן ללכת ללונה פארק? מה זה אומר על עשירים ועניים?"</strong></p>
+
+  <h3>כלי המערכת</h3>
+  <ul>
+    <li><strong>הכשרת מורים:</strong> מכון מופ"ת מכיל סממנים עמוקים של ביקורתיות פתולוגית</li>
+    <li><strong>חומרי למידה:</strong> מורים מקבלים חומרים מוכנים ומעבירים תכנים בעייתיים אפילו מבלי להבין</li>
+    <li><strong>"העשרה תרבותית":</strong> למשל, הצגה על גרטה טונברג</li>
+    <li><strong>סלקציה:</strong> קידום סגל על פי רמת ההתאמה לתפיסות הביקורתיות</li>
+    <li><strong>תכנית "חותם":</strong> מאז 2010 שילב משרד החינוך כ-1,400 אקדמאים בבתי ספר</li>
+  </ul>
+</div>
+
+<!-- CH11 -->
+<div class="section" id="ch11">
+  <h2>11. ממד ה-7 באוקטובר</h2>
+
+  <h3>כשל המצפן המוסרי</h3>
+  <p>בתגובות לשביעי באוקטובר באוניברסיטאות במערב, הפרצוף המכוער של האנטישמיות התגלה. פרצוף שהסתווה תחת מעטה פסבדו-ליברלי. גילינו שאויבי הציונות הם גם אויבי החירות והרציונליות.</p>
+  <p>ארגוני זכויות נשים התקשו מאוד לגנות את פעולות החמאס. הסיבה: ההיגיון המאחד כתוב במפורש במניפסט הקומוניסטי: <strong>"הקומוניסטים בכל מקום תומכים בכל תנועה מהפכנית הפועלת כנגד הסדר החברתי והפוליטי הקיים."</strong></p>
+
+  <h3>"Queers for Palestine" כתוצר של המערכת</h3>
+  <p>ג'ודית באטלר, ממייסדות תיאוריית הקוויר, טוענת שצריך להתייחס לחמאס ולחיזבאללה כחלק מהשמאל הרדיקלי. התוצר: תנועות מופרכות כמו "Queers for Palestine" — עדר ההולך בעקבות נביאי השקר.</p>
+
+  <h3>שיבוש העברת ערכים בין-דורית</h3>
+  <p>הדור הנוכחי במערב הוא, במידה מסוכנת, חסר חינוך אמיתי ובהירות מוסרית. הם מעוצבים להפוך ל"משמר האדום" (Red Guard) החדש של העולם המערבי.</p>
+</div>
+
+<!-- CH12 -->
+<div class="section" id="ch12">
+  <h2>12. המודל התיאורטי: "המיסטיקן הפוליטי"</h2>
+
+  <h3>הגדרה</h3>
+  <p>מהו "מיסטיקן פוליטי"? בקצרה: אדם המאמין שהעולם אמור להסתובב סביב "ידע סודי" שברשותו.</p>
+  <p><strong>הגדרה מורחבת:</strong> המיסטיקן הפוליטי הוא מי שמאמין שהידע הסודי שברשותו מקנה לו <strong>זכות לשליטה פוליטית מוחלטת</strong> על מנת לעצב מחדש את החברה בהתאם לידע זה.</p>
+
+  <h3>"מיסטיפיקציה" — עמימות כדרגת הנחה</h3>
+  <p>רעיונות המיסטיקן הפוליטי חייבים להיראות <strong>עמומים</strong> ל"ילידים" (האוכלוסייה הכללית). למוח רציונלי, העמימות היא פגם. למיסטיקן הפוליטי, היא <strong>תכונה מהותית.</strong></p>
+  <p>תחת כישוף המיסטיפיקציה, ה"ילידים" לעולם אינם בטוחים שהם מבינים מה המיסטיקן אומר — והם מאשימים את חוסר ההשכלה או העומק שלהם.</p>
+
+  <h3>מחזור: יחסיות → שדמון → גיבוש</h3>
+  <p>התהליך מקביל לשימוש בחום עז להמסת מתכת כדי לעצב אותה מחדש:</p>
+  <ol>
+    <li><strong>יחסיות (Relativization):</strong> ערכים, מציאות אובייקטיבית ולוגיקה חייבים להפוך לנזילים.</li>
+    <li><strong>שדמון (Demonization):</strong> היחסיות הופכת לשדמון של כל רעיון, מוסד או אדם שנתפס כמכשול.</li>
+    <li><strong>גיבוש (Consolidation):</strong> רק פרשנויות המשרתות את "הידע הסודי המוחלט" מקבלות לגיטימציה.</li>
+  </ol>
+
+  <h3>קו מפריד: "הנחת תום לב" vs. זיהוי מוקדם</h3>
+  <p>כמו עם אסטרואיד — ככל שהזיהוי מוקדם יותר, כך נדרשת פחות אנרגיה להסיט אותו ממסלול התנגשות הרסני.</p>
+</div>
+
+<!-- CH13 -->
+<div class="section" id="ch13">
+  <h2>13. מה לעשות: התרופה</h2>
+
+  <h3>"פרט, הסבר, נמק" — הקריפטוניט</h3>
+  <div class="highlight-box">"מי מינה אותך כנציג? מה בדיוק התכנית? איך בדיוק זה אמור לעזור?"<br>או באופן רחב יותר: <strong>פרט, הסבר, נמק.</strong></div>
+  <p>זה קטלני לאידיאולוגיה כי:</p>
+  <ul>
+    <li>זה דורש <strong>תוכן חיובי</strong> (לאידיאולוגיה אין — רק הרס)</li>
+    <li>זה דורש <strong>אחריותיות</strong> (האידיאולוגיה מסתמכת על אנונימיות והפשטה)</li>
+    <li>זה דורש <strong>ראיות</strong> (האידיאולוגיה דחתה במפורש סטנדרטים אמפיריים)</li>
+    <li>זה דורש <strong>שקיפות</strong> (האידיאולוגיה פועלת דרך עמימות ו"אותיות קטנות")</li>
+  </ul>
+
+  <h3>הבחנה בין רפורמה לבין הרס</h3>
+  <p><strong>תנועת רפורמה</strong> מבקשת תיקונים ספציפיים, מוגדרים חיובית, במסגרת הקיימת.<br>
+  <strong>תנועה מרקסיסטית</strong> דורשת הרס מערכתי כללי ללא הגדרה חיובית.</p>
+
+  <h3>אימוץ תוכניות על פי סטנדרטים ליברליים</h3>
+  <p>יש להיות פתוחים לאימוץ ויישום תוכניות המבוססות על סטנדרטים ליברליים וקריטריוני הערכה ברורים. גישה זו <strong>מבטלת את הצורך במונח SEL</strong> — מונח חסר הגדרה ברורה ומוסכמת.</p>
+
+  <h3>דרישות שקיפות</h3>
+  <ul>
+    <li>שקיפות על שיטות פדגוגיות</li>
+    <li>הצגה מוקדמת של תכנים לבחינת הורים</li>
+    <li>חובות גילוי על מקורות תיאורטיים</li>
+  </ul>
+
+  <h3>שחזור הדדיות</h3>
+  <p>העיקרון המנחה הוא <strong>הדדיות</strong>: שפה משותפת, כללים ברורים הידועים לכל, המאפשרים אינטראקציה שוויונית. כפי שפריקלס ניסח לפני 2,500 שנה: "אנו האתונאים מסוגלים לשפוט לפחות, גם אם לא ליזום, ובמקום לראות בדיון מכשול בדרך לפעולה, אנו רואים בו תנאי הכרחי לכל פעולה חכמה."</p>
+
+  <h3>הצעות חקיקה (מתוך "פרויקט ריבונות בחינוך")</h3>
+  <ol>
+    <li><strong>חוק שקיפות מוסדית:</strong> חובת גילוי של שיטות פדגוגיות, מקורות תיאורטיים, והשתייכויות אידיאולוגיות</li>
+    <li><strong>זכויות הורים:</strong> הסכמה הורית לשינויים פדגוגיים כברירת מחדל. זכות תביעה ישירה להורים</li>
+    <li><strong>גוף סטטוטורי להכשרת מורים:</strong> ערכאה דיונית-משמעתית נפרדת ובלתי תלויה, עם דיונים ציבוריים ומצולמים</li>
+  </ol>
+</div>
+
+<!-- CH14 -->
+<div class="section" id="ch14">
+  <h2>14. סיכום</h2>
+
+  <h3>SEL הוא כלי ריק שיכול לשאת כל תוכן</h3>
+  <p>"למידה רגשית-חברתית" היא מוצר שיווקי. הכותרת נשמרה אך המשמעות שונתה מן הקצה אל הקצה. SEL הוא <strong>כרטיס כניסה גורף לעולם הרגשי של ילדים.</strong> עמימותו האינהרנטית הופכת אותו למעין master key — חלומו של כל מהפכן השואף להמיר את החברה תוך שימוש במוסדותיה שלה.</p>
+
+  <h3>התשתית המוסדית כבר קיימת בישראל</h3>
+  <p>הצינור מ-UNESCO דרך סמינר הקיבוצים, מכון מופ"ת, שפ"י, יוזמה, אבני ראשה, SEL.IL ועד לכיתה — כבר פועל. ככל שיעבור הזמן והדור הוותיק ילך ויפרוש מהמערכת — לא יוותר מי שיעמוד בפרץ.</p>
+
+  <h3>הבחירה</h3>
+  <p>הבחירה שעומדת לפנינו אינה בין "SEL" ל"לא SEL". היא בין <strong>סטנדרטים ליברליים</strong> — הגדרות ברורות, ראיות אמפיריות, שקיפות, אחריותיות — לבין <strong>טרנספורמציה אידיאולוגית</strong> הנעשית בחסות עמימות מושגית ובהסתרה מהורים.</p>
+
+  <h3>קריאה לפעולה</h3>
+  <p>נדרשת עין ביקורתית ושקיפות נוכח הצהרות וצעדים עקביים לקידום "שינויים חברתיים בחברה" ללא בחירתה. יש לברר תחילה — <strong>לאור איזו אידיאולוגיה פוליטית מוצעים השינויים?</strong></p>
+  <p>כדברי פרופ' נמרוד אלוני עצמו על ג'ירו: "אין לו גרם כבוד לביסוס רציונלי." אם המנהיגים הרוחניים של התנועה אינם מחויבים לרציונליות — אין סיבה שמערכת החינוך תהיה מחויבת אליהם.</p>
+
+  <div class="highlight-box">נאמני הליברליזם מתבררים כשאננים כרוניים — אבל זה הזמן להתעורר.</div>
+</div>
+
+<!-- APPENDIX A -->
+<div class="section" id="app-a">
+  <h2>נספח א': ציטוטים מרכזיים ממקורות ראשוניים</h2>
+
+  <h3>קארל מארקס</h3>
+  <blockquote class="english">"Religion, family, state, law, morality, science, art, etc., are only particular modes of production... The positive transcendence of private property... is therefore the positive transcendence of all estrangement."
+    <span class="source">— Economic and Philosophic Manuscripts of 1844</span>
+  </blockquote>
+  <div class="meaning">מארקס הגדיר את המטרה ככל מוסד של החברה האזרחית — לא רק קפיטליזם. הפרויקט הוא טוטאלי.</div>
+
+  <blockquote class="english">"Communism is the riddle of history solved, and it knows itself to be this solution."
+    <span class="source">— Economic and Philosophic Manuscripts of 1844</span>
+  </blockquote>
+  <div class="meaning">זו אינה השערה מדעית — זו הצהרת אמת מתגלה. מרקסיזם הוא תיאולוגיה לובשת חלוק מעבדה.</div>
+
+  <blockquote class="english">"The free trade system hastens the social revolution. It is in this revolutionary sense alone, gentlemen, that I vote in favor of free trade."
+    <span class="source">— Speech on Free Trade, 1848</span>
+  </blockquote>
+  <div class="meaning">מארקס תמך בסחר חופשי לא כי הוא עוזר לפועלים — אלא כי הוא פוגע בהם מהר יותר. זהו התבנית לכל "דאגה" מרקסיסטית למדוכאים.</div>
+
+  <h3>הרברט מרקוזה</h3>
+  <blockquote class="english">"Liberating tolerance, then, would mean intolerance against movements from the Right and toleration of movements from the Left."
+    <span class="source">— Repressive Tolerance, 1965</span>
+  </blockquote>
+
+  <blockquote class="english">"Liberation presupposes changes in this biological dimension, that is to say, different instinctual needs, different reactions to pleasure and pain, to beauty and ugliness."
+    <span class="source">— An Essay on Liberation, 1969</span>
+  </blockquote>
+  <div class="meaning">הפרויקט אינו רפורמה פוליטית — הוא הנדסה של אדם חדש עם אינסטינקטים אחרים. זה מסביר למה התנועות מכוונות ספציפית לילדים ונוער.</div>
+
+  <h3>ג'ודית באטלר</h3>
+  <blockquote class="english">"The limitless proliferation of sexes, however, logically entails the negation of sex as such."
+    <span class="source">— Gender Trouble, 1990</span>
+  </blockquote>
+  <div class="meaning">ריבוי זהויות מגדריות אינו עניין של הכלה — אלא אסטרטגיה מכוונת. המטרה היא הרס הקטגוריה, לא הרחבתה.</div>
+
+  <h3>תיאוריית הגזע הביקורתית</h3>
+  <blockquote class="english">"Unlike traditional civil rights discourse, which stresses incrementalism and step-by-step progress, critical race theory questions the very foundations of the liberal order, including equality theory, legal reasoning, Enlightenment rationalism, and neutral principles of constitutional law."
+    <span class="source">— Richard Delgado &amp; Jean Stefancic</span>
+  </blockquote>
+
+  <h3>אליסון ביילי</h3>
+  <blockquote class="english">"Critical pedagogy regards the claims that students make in response to social-justice issues not as propositions to be assessed for their truth value, but as expressions of power that function to reinscribe and perpetuate social inequalities."
+    <span class="source">— Hypatia, 2017</span>
+  </blockquote>
+  <div class="meaning">במסגרת המרקסיסטית, מה שאתה אומר אינו מוערך לפי אמיתותו — אלא לפי למי הוא משרת.</div>
+
+  <h3>אונסק"ו</h3>
+  <blockquote class="english">"HEIs must refuse to engage in research that supports non-sustainable practices."
+    <span class="source">— UNESCO, Knowledge-driven actions, 2022</span>
+  </blockquote>
+  <div class="meaning">ביטול החופש האקדמי. מחקר שעשוי להגיע למסקנות שאינן תואמות את האג'נדה — חייב להיות מנוע.</div>
+
+  <h3>פאולו פריירה / הנרי ג'ירו</h3>
+  <blockquote class="english">"I think it really started in conversations with Paulo. Because we rejected the principle of radical pedagogy. His point was that however important the term was, it had an exclusive weight that most teachers couldn't make the leap to identify with. So they thought 'critical' was much more interesting."
+    <span class="source">— Henry Giroux</span>
+  </blockquote>
+  <div class="meaning">"פדגוגיה ביקורתית" = "פדגוגיה רדיקלית" = פדגוגיה מרקסיסטית. רק השם השתנה.</div>
+
+  <h3>ה"מאמר הווירוסי"</h3>
+  <blockquote class="english">"This paper theorizes that one future pedagogical priority of women's studies is to train students not only to master a body of knowledge but also to serve as symbolic 'viruses' that infect, unsettle, and disrupt traditional and entrenched fields."
+    <span class="source">— Breanne Fahs &amp; Michael Karger, Women's Studies as Virus, Arizona State University, 2016</span>
+  </blockquote>
+  <div class="meaning">מטפורת הווירוס אינה המצאה של מבקרים. המקדמים מתארים את עצמם בחיוב כווירוסים שמדביקים מוסדות.</div>
+</div>
+
+<!-- APPENDIX B -->
+<div class="section" id="app-b">
+  <h2>נספח ב': מסמך יוזמה — קטעים מרכזיים (עברית מקורית)</h2>
+
+  <h3>על העדר הגדרה מוסכמת</h3>
+  <blockquote>"מסקירת ההתפתחויות ברחבי העולם עולה שאין תמימות דעים באשר להגדרתו של המושג למידה רגשית־חברתית והדרכים לקידומה."</blockquote>
+
+  <h3>על עומק בעיית ההגדרה</h3>
+  <blockquote>"הם זיהו 136 מסגרות מושגיות שונות מ-20 תחומים קרובים. נציין שבנספח המצורף לעבודתם של ברג ועמיתיה מופיעות יותר מ-1,300 מיומנויות שונות!"</blockquote>
+
+  <h3>על העדר ראיות</h3>
+  <blockquote>"אין מידע אמפירי ישיר הקושר בין התנהגויות ספציפיות אלו, שהן חלק מההתערבויות שהוכחה יעילותן, לבין התוצאות."</blockquote>
+
+  <h3>על הבחירה הערכית</h3>
+  <blockquote>"בין היתר עליה לשאול אם דמות הבוגר הרצויה היא ברוח הדמוקרטיה הנאו־ליברלית, שבה מצופה מכל אדם לקבל את המסגרת הקיימת ולחפש את הדרכים הטובות ביותר להשתלב בה ולהפיק ממנה את המרב, או הדמוקרטיה הביקורתית, הבוחנת בהתמדה את פני החברה ומחפשת דרכים לשפרה."</blockquote>
+
+  <h3>על ההמלצה הגורפת</h3>
+  <blockquote>"הקנייה וטיפוח של למידה רגשית־חברתית איננה עוד רפורמה אלא מהלך עמוק, נרחב ויסודי של שינוי תרבותי וארגוני ואימוץ של דרך חיים."</blockquote>
+
+  <h3>על השיווק להורים</h3>
+  <blockquote>"על בית הספר לתקשר להורים באופן ברור ופשוט את הידע הקיים בנושא חשיבות הלמידה הרגשית־חברתית להסתגלותם ולהצלחתם של ילדיהם, בהווה ובעתיד. הבנה מצד ההורים תוביל להפחתת התנגדויות ולקידום של שותפות."</blockquote>
+  <blockquote>"חשוב שהורים יבינו כי כישורים חברתיים ורגשיים מסייעים לילד להתמודד עם אתגרים לימודיים, ולכן אין זה מצב שבו דבר אחד בא על חשבון האחר, אלא של רווח לכול (win-win)."</blockquote>
+  <div class="meaning">[הערת החוקר: המסמך עצמו מציין שיישום SEL עלול לבוא על חשבון זמן הלימודים ולפגוע בהישגים — בסתירה למה שמומלץ לומר להורים.]</div>
+
+  <h3>על כישלון המדד</h3>
+  <blockquote>"בהיעדר בהירות מושגית והבחנות חדות בין המושגים ובין הגישות השונות בתחום, יש סכנה של שימוש לא מדויק במושגים השונים, שיביא למחקר לא מדויק ולקושי ניכר בתרגום הלקחים מהמחקר לפרקטיקה ולמדיניות."</blockquote>
+</div>
+
+<!-- APPENDIX C -->
+<div class="section" id="app-c">
+  <h2>נספח ג': ציר זמן של כיבוש מוסדי</h2>
+  <table>
+    <thead><tr><th>שנה</th><th>אירוע</th></tr></thead>
+    <tbody>
+      <tr><td>1844</td><td>מארקס — <em>כתבי יד כלכליים-פילוסופיים</em>: "קומוניזם הוא פתרון חידת ההיסטוריה"</td></tr>
+      <tr><td>1848</td><td>מארקס ואנגלס — <em>המניפסט הקומוניסטי</em></td></tr>
+      <tr><td>1923</td><td>הקמת בית הספר של פרנקפורט</td></tr>
+      <tr><td>1955</td><td>מרקוזה — <em>Eros and Civilization</em></td></tr>
+      <tr><td>1964</td><td>מרקוזה — <em>One-Dimensional Man</em></td></tr>
+      <tr><td>1965</td><td>מרקוזה — <em>Repressive Tolerance</em>: "סובלנות משחררת = אי-סובלנות כלפי הימין"</td></tr>
+      <tr><td>1968</td><td>פריירה — <em>Pedagogy of the Oppressed</em></td></tr>
+      <tr><td>1969</td><td>מרקוזה — <em>An Essay on Liberation</em>: השחורים ככלי מהפכני</td></tr>
+      <tr><td>1981</td><td>ג'ירו מתחיל להחדיר "פדגוגיה ביקורתית" למכללות מורים</td></tr>
+      <tr><td>1985</td><td>פריירה — <em>The Politics of Education</em>: מצטט לנין, מהלל מאו</td></tr>
+      <tr><td>1989</td><td>קימברלה קרנשו — Intersectionality</td></tr>
+      <tr><td>1990</td><td>באטלר — <em>Gender Trouble</em>: "ריבוי בלתי מוגבל של מינים = שלילת המין"</td></tr>
+      <tr><td>1994</td><td>הקמת CASEL</td></tr>
+      <tr><td>1995</td><td>דלגדו וסטפנסיק — <em>Critical Race Theory: An Introduction</em></td></tr>
+      <tr><td>2000</td><td>באטלר — "אוניברסליות היא פיקציה אסטרטגית"</td></tr>
+      <tr><td>2006</td><td>ה"מאמר הווירוסי" — Arizona State University</td></tr>
+      <tr><td>2010</td><td>משרד החינוך — תכנית "חותם": 1,400 אקדמאים בבתי ספר</td></tr>
+      <tr><td>2015</td><td>UN — אג'נדה 2030 ויעדי SDG</td></tr>
+      <tr><td>2016</td><td>גוטסמן — <em>The Critical Turn in Education</em>: מתעד את הכיבוש</td></tr>
+      <tr><td>2017</td><td>ביילי — מחליפה חשיבה ביקורתית בפדגוגיה ביקורתית (<em>Hypatia</em>)</td></tr>
+      <tr><td>2017</td><td>RAND — אפס מחקרים ברמת Tier 1 על SEL</td></tr>
+      <tr><td>2020</td><td>CASEL — "Transformative SEL": מ-"מודעות עצמית" ל-"בחינת הטיות סמויות"</td></tr>
+      <tr><td>2020</td><td>יוזמה — מסמך המלצות למשרד החינוך הישראלי</td></tr>
+      <tr><td>2022</td><td>UNESCO — מצטטת מרקוזה כהשראה, דורשת ביטול חופש אקדמי</td></tr>
+      <tr><td>2022</td><td>Max Eden (AEI) — עדות בקונגרס על בעיות SEL</td></tr>
+      <tr><td>2023</td><td>SEL ONE PAGER — דף תדרוך לוועדת חינוך הכנסת (שלם, גת, קולפ)</td></tr>
+      <tr><td>2024+</td><td>הטמעה מואצת בישראל — שפ"י, SEL.IL, אבני ראשה, מופ"ת</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- APPENDIX D -->
+<div class="section" id="app-d">
+  <h2>נספח ד': מקורות מהרשת — ההקשר הישראלי העדכני</h2>
+
+  <h3>שפ"י — השירות הפסיכולוגי-הייעוצי, משרד החינוך</h3>
+  <ul>
+    <li>דף SEL רשמי: shefi.education.gov.il</li>
+    <li>עלון "שלושה בשלישי" — כלי SEL פרקטיים לכיתות ולמורים</li>
+    <li>הגוף המוסדי המטמיע SEL בפועל במערכת החינוך</li>
+  </ul>
+
+  <h3>SEL.IL — מרכז מחקר יישומי, אוניברסיטת רייכמן</h3>
+  <ul>
+    <li>אתר: asel.co.il</li>
+    <li>מייסדת: ד"ר דפנה קופלמן רובין</li>
+    <li>"סאגול בחינוך" — זרוע חינוכית של מרכז סאגול למוח ותודעה</li>
+    <li>תוכניות להכשרת מורים, תוכנית "א.י.ל" לגני ילדים</li>
+  </ul>
+
+  <h3>אבני ראשה — המכון הישראלי למנהיגות בית ספרית</h3>
+  <ul>
+    <li>אתר: avneyrosha.org.il</li>
+    <li>"מהי למידה רגשית-חברתית (SEL)?" — סקירה</li>
+    <li>"עשרה אינדיקטורים ליישום מערכתי של SEL בבתי ספר"</li>
+  </ul>
+
+  <h3>מכון מופ"ת</h3>
+  <ul>
+    <li>אתר: mofet.macam.ac.il</li>
+    <li>75% מהמחקרים מתבססים על דיווח עצמי; 66% נעשו על ידי יוזמי התוכנית</li>
+  </ul>
+
+  <h3>מסמך כנסת</h3>
+  <ul>
+    <li>סיכום עבודת ועדת מומחים על SEL במערכת החינוך</li>
+    <li>מציין שהשלב הראשון בתל אביב הוא "הנחלת שפה מקצועית"</li>
+  </ul>
+
+  <h3>האקדמיה הלאומית למדעים — יוזמה</h3>
+  <ul>
+    <li>ועדת מומחים בראשות פרופ' רמי בנבנישתי</li>
+    <li>החלה קיץ 2017, פרסום 2020</li>
+  </ul>
+
+  <h3>AEI — Max Eden, עדות בקונגרס</h3>
+  <ul>
+    <li>סקירת RAND: אפס מחקרים Tier 1</li>
+    <li>CASEL 2020: שינוי מ"מיומנויות ניטרליות" ל"ערכים אידיאולוגיים"</li>
+  </ul>
+
+  <h3>CASEL — "Transformative SEL"</h3>
+  <ul>
+    <li><bdo dir="ltr">"interrogating social norms, disrupting and resisting inequities"</bdo></li>
+    <li>שינוי 2020: "מודעות עצמית" → "בחינת הטיות סמויות"</li>
+  </ul>
+
+  <h3>UNESCO MGIEP — SEL for SDGs</h3>
+  <ul>
+    <li>תלמיד = <bdo dir="ltr">"development agent"</bdo></li>
+    <li>Well-being עשוי להיות מוקרב למען SDG</li>
+  </ul>
+</div>
+
+<footer>
+  <p>מסמך זה מסנתז חומרים מפרויקט "אלכסון" (Diagonal) של צבי שלם</p>
+  <p>כל הציטוטים מיוחסים למקורותיהם. הציטוטים בעברית משוחזרים מהמקור כלשונם.</p>
+</footer>
+
+</div><!-- /container -->
+
+<script>
+// Smooth scroll for nav links
+document.querySelectorAll('nav a, .toc a').forEach(a => {
+  a.addEventListener('click', e => {
+    const href = a.getAttribute('href');
+    if (href && href.startsWith('#')) {
+      e.preventDefault();
+      const el = document.querySelector(href);
+      if (el) {
+        const offset = 50;
+        const top = el.getBoundingClientRect().top + window.pageYOffset - offset;
+        window.scrollTo({ top, behavior: 'smooth' });
+      }
+    }
+  });
+});
+
+// Highlight active nav link on scroll
+const sections = document.querySelectorAll('.section[id]');
+const navLinks = document.querySelectorAll('nav a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.pageYOffset >= s.offsetTop - 80) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.remove('active');
+    if (a.getAttribute('href') === '#' + current) a.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>
